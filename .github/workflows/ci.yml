@@ -1,0 +1,35 @@
+name: CI 
+on:                        # sự kiện kích hoạt (chọn những gì cần)
+  push:
+    branches: [main]        # danh sách nhánh
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6  
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      - run: pytest -q
+        
+  build-push:
+      runs-on: ubuntu-latest
+      needs: test             # hoặc danh sách [a, b]
+      if: github.event_name == 'push'          # hoặc: github.ref == 'refs/heads/<nhánh>'
+      permissions:
+        contents: read
+        packages: write
+      steps:
+        - uses: actions/checkout@v6  
+        - uses: docker/login-action@v4   # gọi action có sẵn
+          with:                                # tham số của action
+            registry: ghcr.io
+            username: ${{ github.actor }}
+            password: ${{ secrets.GITHUB_TOKEN }}                                  
+        - uses: docker/build-push-action@v7
+          with:
+            context: .
+            push: true
+            tags: ghcr.io/nghia071619/ai1308-ghcr:latest
